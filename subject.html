@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Subject - Quiz Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .subject-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .subject-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .selected {
+            border-color: #8b5cf6;
+            border-width: 3px;
+            background-color: rgba(139, 92, 246, 0.1);
+        }
+        .subject-icon {
+            transition: all 0.3s ease;
+        }
+        .subject-card:hover .subject-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-white mb-4">Select Your Quiz Subject</h1>
+            <p class="text-white/80 text-lg">Welcome, <span class="font-semibold">{{ username }}</span>!</p>
+            <p class="text-white/60 mt-2">Choose a subject to test your knowledge</p>
+            
+            <!-- Debug Info -->
+            <div class="mt-4 inline-block">
+                <a href="/debug" target="_blank" 
+                   class="px-3 py-1 bg-white/20 text-white rounded-lg text-sm hover:bg-white/30 transition">
+                    <i class="fas fa-bug mr-1"></i> Debug Session
+                </a>
+                <a href="/logout" 
+                   class="ml-2 px-3 py-1 bg-red-500/20 text-white rounded-lg text-sm hover:bg-red-500/30 transition">
+                    <i class="fas fa-sign-out-alt mr-1"></i> Logout
+                </a>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        {% if error %}
+        <div class="mb-6 max-w-2xl mx-auto p-4 bg-red-100 border border-red-300 text-red-700 rounded-lg">
+            <i class="fas fa-exclamation-circle mr-2"></i>{{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Subject Selection Form -->
+        <form method="POST" action="/subject" id="subjectForm">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                {% for subject in subjects %}
+                <div class="subject-card">
+                    <input type="radio" name="subject" value="{{ subject }}" 
+                           id="subject_{{ loop.index }}" class="hidden" required>
+                    <label for="subject_{{ loop.index }}" 
+                           class="block bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-xl cursor-pointer h-full border-2 border-transparent">
+                        <div class="flex flex-col items-center text-center h-full">
+                            <!-- Subject Icon with Color -->
+                            <div class="subject-icon w-20 h-20 rounded-2xl flex items-center justify-center mb-4
+                                        {% if 'Python' in subject %}bg-gradient-to-br from-blue-400 to-cyan-400
+                                        {% elif 'Java' in subject %}bg-gradient-to-br from-red-500 to-orange-500
+                                        {% elif 'HTML' in subject %}bg-gradient-to-br from-orange-500 to-yellow-500
+                                        {% elif 'C' in subject %}bg-gradient-to-br from-blue-600 to-indigo-600
+                                        {% elif 'Math' in subject %}bg-gradient-to-br from-green-500 to-emerald-500
+                                        {% elif 'DSA' in subject %}bg-gradient-to-br from-purple-500 to-pink-500
+                                        {% else %}bg-gradient-to-br from-gray-500 to-gray-700{% endif %}">
+                                {% if 'Python' in subject %}
+                                <i class="fab fa-python text-white text-4xl"></i>
+                                {% elif 'Java' in subject %}
+                                <i class="fab fa-java text-white text-4xl"></i>
+                                {% elif 'HTML' in subject %}
+                                <i class="fab fa-html5 text-white text-4xl"></i>
+                                {% elif 'C' in subject %}
+                                <span class="text-white text-3xl font-bold">C</span>
+                                {% elif 'Math' in subject %}
+                                <i class="fas fa-calculator text-white text-4xl"></i>
+                                {% elif 'DSA' in subject %}
+                                <i class="fas fa-sitemap text-white text-4xl"></i>
+                                {% else %}
+                                <i class="fas fa-code text-white text-4xl"></i>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Subject Name -->
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">{{ subject }}</h3>
+                            
+                            <!-- Description -->
+                            <p class="text-gray-600 text-sm mb-4 flex-grow">
+                                {% if 'Python' in subject %}
+                                Programming language for web, data science, AI
+                                {% elif 'Java' in subject %}
+                                Object-oriented programming language
+                                {% elif 'HTML' in subject %}
+                                Markup language for web pages
+                                {% elif 'C' in subject %}
+                                Fundamental programming language
+                                {% elif 'Math' in subject %}
+                                Numbers, algebra, geometry, calculus
+                                {% elif 'DSA' in subject %}
+                                Data structures and algorithms
+                                {% else %}
+                                Test your technical knowledge
+                                {% endif %}
+                            </p>
+                            
+                            <!-- Select Indicator -->
+                            <div class="mt-auto">
+                                <div class="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg font-medium">
+                                    Select <i class="fas fa-arrow-right ml-2"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Submit Button -->
+            <div class="text-center">
+                <button type="submit" 
+                        id="startQuizBtn"
+                        class="px-8 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl shadow-lg hover:from-green-600 hover:to-emerald-700 transition transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled>
+                    <i class="fas fa-play mr-2"></i>Start Quiz
+                </button>
+                <p class="text-white/60 text-sm mt-2">Select a subject above to enable</p>
+            </div>
+        </form>
+
+        <!-- Footer -->
+        <div class="mt-12 text-center text-white/70">
+            <div class="inline-flex flex-wrap gap-4 justify-center mb-4">
+                <div class="flex items-center">
+                    <i class="fas fa-random text-green-400 mr-2"></i>
+                    <span>Randomized Questions</span>
+                </div>
+                <div class="flex items-center">
+                    <i class="fas fa-clock text-yellow-400 mr-2"></i>
+                    <span>10 Questions Each</span>
+                </div>
+                <div class="flex items-center">
+                    <i class="fas fa-trophy text-purple-400 mr-2"></i>
+                    <span>Instant Scoring</span>
+                </div>
+            </div>
+            <p class="text-sm">© 2024 Tech Quiz Portal | Test your programming knowledge</p>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-sm mx-4 text-center">
+            <div class="w-16 h-16 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-4"></div>
+            <h3 class="text-xl font-bold text-gray-800">Loading Quiz</h3>
+            <p class="text-gray-600 mt-2" id="loadingSubject">Preparing questions...</p>
+        </div>
+    </div>
+
+    <script>
+        // Enable submit button when subject is selected
+        const subjectRadios = document.querySelectorAll('input[name="subject"]');
+        const submitBtn = document.getElementById('startQuizBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingSubject = document.getElementById('loadingSubject');
+        
+        // Add visual selection
+        subjectRadios.forEach(radio => {
+            radio.addEventListener('change', function() {
+                // Remove selected class from all
+                document.querySelectorAll('.subject-card label').forEach(label => {
+                    label.classList.remove('selected');
+                });
+                
+                // Add selected class to chosen one
+                if (this.checked) {
+                    const label = document.querySelector(`label[for="${this.id}"]`);
+                    label.classList.add('selected');
+                    
+                    // Update submit button
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `<i class="fas fa-play mr-2"></i>Start ${this.value} Quiz`;
+                }
+            });
+        });
+        
+        // Form submission
+        document.getElementById('subjectForm').addEventListener('submit', function(e) {
+            const selectedSubject = document.querySelector('input[name="subject"]:checked');
+            
+            if (!selectedSubject) {
+                e.preventDefault();
+                alert('Please select a subject first!');
+                return;
+            }
+            
+            // Show loading
+            loadingSubject.textContent = `Loading ${selectedSubject.value} questions...`;
+            loadingOverlay.classList.remove('hidden');
+            loadingOverlay.classList.add('flex');
+            
+            // Change button to loading state
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
+            submitBtn.disabled = true;
+        });
+        
+        // Auto-select first subject after 3 seconds
+        setTimeout(() => {
+            if (!document.querySelector('input[name="subject"]:checked')) {
+                document.getElementById('subject_1').checked = true;
+                document.getElementById('subject_1').dispatchEvent(new Event('change'));
+            }
+        }, 3000);
+        
+        // Handle page visibility - if coming back, check session
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                // Page is visible again, check if we need to refresh
+                fetch('/debug')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.has_username) {
+                            window.location.href = '/';
+                        }
+                    });
+            }
+        });
+    </script>
+</body>
+</html>

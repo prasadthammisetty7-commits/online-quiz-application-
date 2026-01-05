@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ subject }} Quiz - Quiz Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .option-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .option-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .option-card.selected {
+            border-color: #8b5cf6;
+            background-color: #f5f3ff;
+        }
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        .progress-ring-circle {
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        .question-number {
+            transition: all 0.3s ease;
+        }
+        .question-number.active {
+            background-color: #8b5cf6;
+            color: white;
+            transform: scale(1.1);
+        }
+        .question-number.answered {
+            background-color: #10b981;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <nav class="bg-white shadow-lg">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <a href="/subject" class="text-purple-600 hover:text-purple-800">
+                        <i class="fas fa-arrow-left"></i> Back to Subjects
+                    </a>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800">{{ subject }} Quiz</h1>
+                        <p class="text-sm text-gray-600">Player: {{ username }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-clock text-gray-400"></i>
+                        <span id="timer" class="font-mono text-lg font-bold">15:00</span>
+                    </div>
+                    <a href="/logout" class="px-4 py-2 text-sm bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-6xl mx-auto">
+            <!-- Quiz Info -->
+            <div class="bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-2xl p-6 mb-8 shadow-xl">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold mb-2">{{ subject }} Challenge</h2>
+                        <p class="opacity-90">Answer all questions before time runs out</p>
+                    </div>
+                    <div class="mt-4 md:mt-0 flex items-center space-x-6">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold" id="questionCount">0</div>
+                            <div class="text-sm opacity-80">Questions</div>
+                        </div>
+                        <div class="relative w-24 h-24">
+                            <svg class="w-24 h-24" id="progressCircle">
+                                <circle class="text-white/20" stroke-width="8" stroke="currentColor" fill="transparent" r="40" cx="50" cy="50"/>
+                                <circle class="progress-ring-circle text-white" stroke-width="8" stroke-linecap="round" stroke="currentColor" fill="transparent" r="40" cx="50" cy="50" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-xl font-bold" id="progressText">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Questions Section -->
+                <div class="lg:col-span-2">
+                    <div id="quizContainer" class="space-y-6">
+                        <!-- Loading State -->
+                        <div class="text-center py-12">
+                            <div class="w-16 h-16 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-4"></div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">Loading Quiz</h3>
+                            <p class="text-gray-600">Preparing {{ subject }} questions...</p>
+                        </div>
+                    </div>
+
+                    <!-- Navigation -->
+                    <div class="flex justify-between mt-8">
+                        <button id="prevBtn" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <i class="fas fa-chevron-left mr-2"></i>Previous
+                        </button>
+                        <button id="nextBtn" class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                            Next <i class="fas fa-chevron-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Question Navigation -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="font-bold text-lg text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-list-ol mr-2 text-purple-500"></i>
+                            Questions
+                        </h3>
+                        <div id="questionNumbers" class="grid grid-cols-5 gap-2">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Quiz Info -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="font-bold text-lg text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-info-circle mr-2 text-blue-500"></i>
+                            Quiz Rules
+                        </h3>
+                        <ul class="space-y-3 text-sm text-gray-600">
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                <span>Select <strong>ONE</strong> answer per question</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-clock text-yellow-500 mt-1 mr-2"></i>
+                                <span>Complete within <strong>15 minutes</strong></span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-edit text-purple-500 mt-1 mr-2"></i>
+                                <span>You can change answers anytime</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-flag text-red-500 mt-1 mr-2"></i>
+                                <span>Submit when all questions are answered</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button id="submitQuiz" class="w-full px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl shadow-lg hover:from-green-600 hover:to-emerald-700 transition transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-paper-plane mr-2"></i>Submit Quiz
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div id="resultsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-8 transform transition-all duration-300">
+            <div class="text-center mb-6">
+                <div class="w-20 h-20 bg-gradient-to-r from-green-400 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-trophy text-white text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Quiz Completed!</h2>
+                <p class="text-gray-600" id="resultMessage">Your score has been calculated</p>
+            </div>
+            
+            <div class="space-y-4 mb-6">
+                <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
+                    <span class="text-gray-700">Subject</span>
+                    <span id="resultSubject" class="text-xl font-bold text-purple-600">{{ subject }}</span>
+                </div>
+                <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
+                    <span class="text-gray-700">Score</span>
+                    <span id="resultScore" class="text-2xl font-bold text-green-600">0/0</span>
+                </div>
+                <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
+                    <span class="text-gray-700">Percentage</span>
+                    <span id="resultPercentage" class="text-2xl font-bold text-blue-600">0%</span>
+                </div>
+            </div>
+            
+            <div class="flex space-x-4">
+                <button onclick="window.location.href='/subject'" class="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition">
+                    <i class="fas fa-redo mr-2"></i>New Quiz
+                </button>
+                <button onclick="window.location.href='/dashboard'" class="flex-1 px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                    <i class="fas fa-chart-line mr-2"></i>Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Quiz State
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = {}; // Store as {questionId: selectedOptionIndex}
+        let timerInterval;
+        let timeLeft = 900; // 15 minutes in seconds
+
+        // DOM Elements
+        const quizContainer = document.getElementById('quizContainer');
+        const questionNumbers = document.getElementById('questionNumbers');
+        const questionCount = document.getElementById('questionCount');
+        const progressCircle = document.querySelector('#progressCircle circle:nth-child(2)');
+        const progressText = document.getElementById('progressText');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitQuiz');
+        const timerElement = document.getElementById('timer');
+        const resultsModal = document.getElementById('resultsModal');
+
+        // Initialize Quiz
+        async function initQuiz() {
+            try {
+                console.log("Fetching questions...");
+                const response = await fetch('/api/questions?limit=10');
+                const data = await response.json();
+                
+                if (data.success && data.questions && data.questions.length > 0) {
+                    questions = data.questions;
+                    console.log(`Loaded ${questions.length} questions`);
+                    
+                    // Initialize answers object
+                    questions.forEach(q => {
+                        if (q && q.id) {
+                            userAnswers[q.id] = null;
+                        }
+                    });
+                    
+                    renderQuestion();
+                    renderQuestionNumbers();
+                    updateProgress();
+                    startTimer();
+                    updateSubmitButton();
+                    setupEventListeners();
+                } else {
+                    const errorMsg = data.error || "Failed to load questions";
+                    showError(errorMsg);
+                }
+            } catch (error) {
+                console.error('Error loading questions:', error);
+                showError("Network error. Please refresh the page.");
+            }
+        }
+
+        function setupEventListeners() {
+            // Remove any existing listeners first
+            prevBtn.onclick = null;
+            nextBtn.onclick = null;
+            submitBtn.onclick = null;
+            
+            // Add new listeners
+            prevBtn.addEventListener('click', prevQuestion);
+            nextBtn.addEventListener('click', nextQuestion);
+            submitBtn.addEventListener('click', submitQuiz);
+        }
+
+        function renderQuestion() {
+            if (questions.length === 0 || currentQuestionIndex >= questions.length) {
+                showError("No questions available");
+                return;
+            }
+            
+            const question = questions[currentQuestionIndex];
+            if (!question) {
+                showError("Invalid question data");
+                return;
+            }
+            
+            const selectedAnswer = userAnswers[question.id] !== null && userAnswers[question.id] !== undefined ? userAnswers[question.id] : null;
+            
+            // Create options HTML
+            let optionsHtml = '';
+            const options = question.options || [];
+            
+            for (let i = 0; i < 4; i++) {
+                const optionLetter = String.fromCharCode(65 + i); // A, B, C, D
+                const isSelected = selectedAnswer === i;
+                const optionText = options[i] || `Option ${optionLetter}`;
+                
+                optionsHtml += `
+                    <div class="option-card border-2 rounded-xl p-4 mb-3 ${isSelected ? 'selected border-purple-500' : 'border-gray-200'}"
+                         onclick="handleOptionClick(${question.id}, ${i})">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center mr-4 ${isSelected ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-700'}">
+                                ${optionLetter}
+                            </div>
+                            <div class="flex-1 text-gray-800">${optionText}</div>
+                            ${isSelected ? '<i class="fas fa-check text-purple-500 ml-2"></i>' : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Create question HTML
+            quizContainer.innerHTML = `
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="mb-6">
+                        <span class="inline-block px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium mb-3">
+                            Question ${currentQuestionIndex + 1} of ${questions.length}
+                        </span>
+                        <h3 class="text-xl font-bold text-gray-800 leading-relaxed">${question.question || 'No question text'}</h3>
+                    </div>
+                    <div class="space-y-3">
+                        ${optionsHtml || '<p class="text-gray-500">No options available</p>'}
+                    </div>
+                </div>
+            `;
+            
+            updateNavigation();
+        }
+
+        // Handle option click - using a separate function to avoid scope issues
+        window.handleOptionClick = function(questionId, optionIndex) {
+            console.log(`Option clicked: Q${questionId} -> Option ${optionIndex}`);
+            selectAnswer(questionId, optionIndex);
+        };
+
+        function selectAnswer(questionId, optionIndex) {
+            console.log(`Selected answer: Q${questionId} -> Option ${optionIndex} (index ${optionIndex})`);
+            userAnswers[questionId] = optionIndex;
+            
+            // Update display
+            renderQuestion();
+            renderQuestionNumbers();
+            updateProgress();
+            updateSubmitButton();
+        }
+
+        function renderQuestionNumbers() {
+            questionNumbers.innerHTML = '';
+            questionCount.textContent = questions.length;
+            
+            questions.forEach((question, index) => {
+                if (!question) return;
+                
+                const isAnswered = userAnswers[question.id] !== null && userAnswers[question.id] !== undefined;
+                const isCurrent = index === currentQuestionIndex;
+                
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `question-number w-10 h-10 rounded-lg flex items-center justify-center text-sm font-medium transition ${
+                    isCurrent ? 'active' : 
+                    isAnswered ? 'answered' : 
+                    'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`;
+                button.textContent = index + 1;
+                button.onclick = () => goToQuestion(index);
+                questionNumbers.appendChild(button);
+            });
+        }
+
+        function goToQuestion(index) {
+            if (index >= 0 && index < questions.length) {
+                currentQuestionIndex = index;
+                renderQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                reviewQuiz();
+            }
+        }
+
+        function updateNavigation() {
+            prevBtn.disabled = currentQuestionIndex === 0;
+            
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.innerHTML = 'Review <i class="fas fa-clipboard-check ml-2"></i>';
+            } else {
+                nextBtn.innerHTML = 'Next <i class="fas fa-chevron-right ml-2"></i>';
+            }
+        }
+
+        function reviewQuiz() {
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Check unanswered questions
+            const unanswered = Object.values(userAnswers).filter(a => a === null || a === undefined).length;
+            if (unanswered > 0) {
+                alert(`You have ${unanswered} unanswered question(s). Please answer all questions before submitting.`);
+            }
+        }
+
+        function updateProgress() {
+            const answeredCount = Object.values(userAnswers).filter(a => a !== null && a !== undefined).length;
+            const progress = (answeredCount / questions.length) * 100;
+            
+            const circumference = 251.2; // 2 * π * r (r=40)
+            const offset = circumference - (progress / 100) * circumference;
+            
+            if (progressCircle) {
+                progressCircle.style.strokeDashoffset = offset;
+            }
+            progressText.textContent = `${Math.round(progress)}%`;
+        }
+
+        function updateSubmitButton() {
+            const answeredCount = Object.values(userAnswers).filter(a => a !== null && a !== undefined).length;
+            const allAnswered = answeredCount === questions.length;
+            
+            submitBtn.disabled = !allAnswered;
+            if (allAnswered) {
+                submitBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Submit Quiz';
+            } else {
+                submitBtn.innerHTML = `<i class="fas fa-clock mr-2"></i>${answeredCount}/${questions.length} Answered`;
+            }
+        }
+
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Time's up! Submitting your quiz...");
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Warning colors
+            if (timeLeft < 60) {
+                timerElement.classList.add('text-red-500');
+            } else if (timeLeft < 300) {
+                timerElement.classList.add('text-yellow-500');
+            }
+        }
+
+        async function submitQuiz() {
+            // Check if all questions are answered
+            const unanswered = Object.values(userAnswers).filter(a => a === null || a === undefined).length;
+            if (unanswered > 0) {
+                if (!confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) {
+                    return;
+                }
+            }
+            
+            // Prepare answers in correct format
+            const answers = {};
+            Object.keys(userAnswers).forEach(questionId => {
+                const answerIndex = userAnswers[questionId];
+                if (answerIndex !== null && answerIndex !== undefined) {
+                    // Convert index to letter (0->A, 1->B, etc.)
+                    const answerLetter = String.fromCharCode(65 + answerIndex);
+                    answers[questionId] = answerLetter;
+                }
+            });
+            
+            console.log("Submitting answers:", answers);
+            
+            // Show loading
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Submitting...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/submit', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ answers: answers })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show results
+                    showResults(data);
+                } else {
+                    const errorMsg = data.error || 'Unknown error occurred';
+                    alert('Error submitting quiz: ' + errorMsg);
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Submit error:', error);
+                alert('Network error. Please try again.');
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        function showResults(data) {
+            // Stop timer
+            clearInterval(timerInterval);
+            
+            // Update modal with results
+            if (data.score !== undefined && data.total !== undefined) {
+                document.getElementById('resultScore').textContent = `${data.score}/${data.total}`;
+            }
+            if (data.percentage !== undefined) {
+                document.getElementById('resultPercentage').textContent = `${data.percentage}%`;
+            }
+            if (data.message) {
+                document.getElementById('resultMessage').textContent = data.message;
+            }
+            if (data.subject) {
+                document.getElementById('resultSubject').textContent = data.subject;
+            }
+            
+            // Show modal
+            resultsModal.classList.remove('hidden');
+            resultsModal.classList.add('flex');
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showError(message) {
+            quizContainer.innerHTML = `
+                <div class="bg-white rounded-xl shadow-lg p-8 text-center">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Error</h3>
+                    <p class="text-gray-600 mb-4">${message}</p>
+                    <button onclick="location.reload()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                        <i class="fas fa-redo mr-2"></i>Retry
+                    </button>
+                </div>
+            `;
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initQuiz);
+    </script>
+</body>
+</html>

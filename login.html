@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Quiz Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .form-tab {
+            transition: all 0.3s ease;
+        }
+        .form-tab.active {
+            background: white;
+            color: #8b5cf6;
+            transform: translateY(-2px);
+        }
+        .input-group {
+            position: relative;
+        }
+        .input-group i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8b5cf6;
+        }
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #666;
+        }
+        .form-container {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="max-w-md w-full">
+        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="p-8">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-brain text-white text-3xl"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">Quiz Portal</h1>
+                    <p class="text-gray-600">Test your knowledge and skills</p>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex mb-6 bg-gray-100 rounded-xl p-1">
+                    <button id="loginTab" type="button" class="form-tab flex-1 py-3 rounded-lg font-medium active" onclick="showForm('login')">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                    <button id="registerTab" type="button" class="form-tab flex-1 py-3 rounded-lg font-medium" onclick="showForm('register')">
+                        <i class="fas fa-user-plus mr-2"></i>Register
+                    </button>
+                </div>
+
+                <!-- Error/Success Messages -->
+                {% if error %}
+                <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+                    <i class="fas fa-exclamation-circle mr-2"></i>{{ error }}
+                </div>
+                {% endif %}
+
+                {% if success %}
+                <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg">
+                    <i class="fas fa-check-circle mr-2"></i>{{ success }}
+                </div>
+                {% endif %}
+
+                <!-- Login Form -->
+                <form method="POST" action="/" id="loginForm" class="form-container">
+                    <input type="hidden" name="action" value="login">
+                    
+                    <div class="space-y-4">
+                        <div class="input-group">
+                            <i class="fas fa-user"></i>
+                            <input type="text" 
+                                   name="username"
+                                   required
+                                   minlength="3"
+                                   maxlength="20"
+                                   class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Enter username"
+                                   autocomplete="username"
+                                   value="{{ request.form.username if request.method == 'POST' and request.form.action == 'login' else '' }}">
+                        </div>
+
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" 
+                                   name="password"
+                                   id="loginPassword"
+                                   required
+                                   minlength="6"
+                                   class="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Enter password"
+                                   autocomplete="current-password">
+                            <span class="password-toggle" onclick="togglePassword('loginPassword', this)">
+                                <i class="fas fa-eye"></i>
+                            </span>
+                        </div>
+
+                        <button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold py-3 px-4 rounded-xl hover:from-purple-700 hover:to-pink-700 transition transform hover:-translate-y-0.5">
+                            <i class="fas fa-sign-in-alt mr-2"></i>Login to Quiz
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Register Form (Hidden by default) -->
+                <form method="POST" action="/" id="registerForm" class="form-container hidden">
+                    <input type="hidden" name="action" value="register">
+                    
+                    <div class="space-y-4">
+                        <div class="input-group">
+                            <i class="fas fa-user"></i>
+                            <input type="text" 
+                                   name="username"
+                                   required
+                                   minlength="3"
+                                   maxlength="20"
+                                   class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Choose username"
+                                   autocomplete="username"
+                                   value="{{ request.form.username if request.method == 'POST' and request.form.action == 'register' else '' }}">
+                        </div>
+
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" 
+                                   name="password"
+                                   id="registerPassword"
+                                   required
+                                   minlength="6"
+                                   class="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Create password"
+                                   autocomplete="new-password">
+                            <span class="password-toggle" onclick="togglePassword('registerPassword', this)">
+                                <i class="fas fa-eye"></i>
+                            </span>
+                        </div>
+
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" 
+                                   name="confirm_password"
+                                   id="confirmPassword"
+                                   required
+                                   minlength="6"
+                                   class="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Confirm password"
+                                   autocomplete="new-password">
+                            <span class="password-toggle" onclick="togglePassword('confirmPassword', this)">
+                                <i class="fas fa-eye"></i>
+                            </span>
+                        </div>
+
+                        <div class="text-sm text-gray-600 space-y-2">
+                            <p class="flex items-start">
+                                <i class="fas fa-info-circle text-blue-500 mt-0.5 mr-2"></i>
+                                Password must be at least 6 characters
+                            </p>
+                            <p class="flex items-start">
+                                <i class="fas fa-shield-alt text-green-500 mt-0.5 mr-2"></i>
+                                Your password is securely hashed
+                            </p>
+                        </div>
+
+                        <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-3 px-4 rounded-xl hover:from-green-600 hover:to-emerald-700 transition transform hover:-translate-y-0.5">
+                            <i class="fas fa-user-plus mr-2"></i>Create Account
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Demo Credentials -->
+                <div class="mt-6 pt-6 border-t border-gray-200">
+                    <div class="bg-purple-50 border border-purple-200 rounded-xl p-4">
+                        <h3 class="font-medium text-purple-800 mb-2 flex items-center">
+                            <i class="fas fa-key mr-2"></i>Demo Account
+                        </h3>
+                        <div class="text-sm text-purple-700">
+                            <p><span class="font-medium">Username:</span> admin</p>
+                            <p><span class="font-medium">Password:</span> admin123</p>
+                        </div>
+                        <p class="text-xs text-purple-600 mt-2">
+                            <i class="fas fa-lightbulb mr-1"></i>
+                            Use this to test the quiz features
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Features -->
+                <div class="mt-6 pt-6 border-t border-gray-200">
+                    <h3 class="text-sm font-semibold text-gray-700 mb-3">Why Register?</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-trophy text-yellow-500 mr-2"></i>
+                            <span class="text-sm text-gray-600">Track Scores</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-history text-purple-500 mr-2"></i>
+                            <span class="text-sm text-gray-600">View History</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-chart-line text-green-500 mr-2"></i>
+                            <span class="text-sm text-gray-600">Progress Reports</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-crown text-red-500 mr-2"></i>
+                            <span class="text-sm text-gray-600">Compete</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-6 text-center text-white/80 text-sm">
+            <p><i class="fas fa-shield-alt mr-1"></i> Secure authentication system</p>
+            <p class="mt-1">© 2024 Quiz Portal. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        // Show login or register form
+        function showForm(formType) {
+            const loginTab = document.getElementById('loginTab');
+            const registerTab = document.getElementById('registerTab');
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            
+            if (formType === 'login') {
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+            } else {
+                registerTab.classList.add('active');
+                loginTab.classList.remove('active');
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+            }
+        }
+
+        // Toggle password visibility
+        function togglePassword(inputId, toggleElement) {
+            const input = document.getElementById(inputId);
+            const icon = toggleElement.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // Form validation
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            
+            // Login form validation
+            loginForm.addEventListener('submit', function(e) {
+                const username = this.querySelector('input[name="username"]').value.trim();
+                const password = this.querySelector('input[name="password"]').value.trim();
+                
+                if (username.length < 3) {
+                    e.preventDefault();
+                    alert('Username must be at least 3 characters.');
+                    return false;
+                }
+                
+                if (password.length < 6) {
+                    e.preventDefault();
+                    alert('Password must be at least 6 characters.');
+                    return false;
+                }
+                
+                // Show loading
+                const button = this.querySelector('button[type="submit"]');
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Logging in...';
+                button.disabled = true;
+                
+                // Re-enable after 5 seconds if something goes wrong
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                }, 5000);
+            });
+            
+            // Register form validation
+            registerForm.addEventListener('submit', function(e) {
+                const username = this.querySelector('input[name="username"]').value.trim();
+                const password = this.querySelector('input[name="password"]').value.trim();
+                const confirmPassword = this.querySelector('input[name="confirm_password"]').value.trim();
+                
+                if (username.length < 3) {
+                    e.preventDefault();
+                    alert('Username must be at least 3 characters.');
+                    return false;
+                }
+                
+                if (password.length < 6) {
+                    e.preventDefault();
+                    alert('Password must be at least 6 characters.');
+                    return false;
+                }
+                
+                if (password !== confirmPassword) {
+                    e.preventDefault();
+                    alert('Passwords do not match.');
+                    return false;
+                }
+                
+                // Show loading
+                const button = this.querySelector('button[type="submit"]');
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Creating account...';
+                button.disabled = true;
+                
+                // Re-enable after 5 seconds if something goes wrong
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                }, 5000);
+            });
+            
+            // Auto-focus username field
+            const usernameField = document.querySelector('input[name="username"]');
+            if (usernameField) {
+                usernameField.focus();
+            }
+            
+            // Show appropriate form based on any previous errors
+            const urlParams = new URLSearchParams(window.location.search);
+            const action = urlParams.get('action');
+            if (action === 'register') {
+                showForm('register');
+            }
+        });
+
+        // Check if there's an error message and show appropriate form
+        window.addEventListener('load', function() {
+            const errorElement = document.querySelector('.bg-red-50');
+            if (errorElement) {
+                const errorText = errorElement.textContent.toLowerCase();
+                if (errorText.includes('register') || errorText.includes('username already')) {
+                    showForm('register');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

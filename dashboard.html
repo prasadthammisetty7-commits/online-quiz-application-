@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Quiz Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+        .result-row:hover {
+            background-color: #f9fafb;
+            transform: translateX(5px);
+        }
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-excellent { background-color: #10b981; color: white; }
+        .badge-good { background-color: #3b82f6; color: white; }
+        .badge-average { background-color: #f59e0b; color: white; }
+        .badge-poor { background-color: #ef4444; color: white; }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Dashboard</h1>
+                    <p class="text-gray-600 mt-2">Welcome back, <span class="font-semibold text-purple-600">{{ username }}</span>!</p>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <a href="/subject" class="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition font-medium flex items-center">
+                        <i class="fas fa-plus mr-2"></i> New Quiz
+                    </a>
+                    <a href="/profile" class="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-medium flex items-center">
+                        <i class="fas fa-user mr-2"></i> Profile
+                    </a>
+                    <a href="/logout" class="px-5 py-2.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition font-medium flex items-center">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                <div class="stat-card bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm mb-1">Total Quizzes</p>
+                            <p class="text-3xl font-bold text-gray-800" id="totalQuizzes">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-clipboard-list text-blue-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stat-card bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm mb-1">Average Score</p>
+                            <p class="text-3xl font-bold text-gray-800" id="averageScore">0%</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-chart-line text-green-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stat-card bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm mb-1">Best Subject</p>
+                            <p class="text-3xl font-bold text-gray-800" id="bestSubject">-</p>
+                        </div>
+                        <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-trophy text-purple-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stat-card bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm mb-1">Last Quiz</p>
+                            <p class="text-3xl font-bold text-gray-800" id="lastQuizScore">-</p>
+                        </div>
+                        <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-history text-yellow-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Performance Chart -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-chart-bar mr-3 text-blue-500"></i>
+                        Performance Trend
+                    </h2>
+                    <div class="h-64">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Recent Results Table -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                            <i class="fas fa-history mr-3 text-purple-500"></i>
+                            Recent Quiz Results
+                        </h2>
+                        <button onclick="refreshResults()" class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition flex items-center">
+                            <i class="fas fa-redo mr-2"></i> Refresh
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="py-3 px-4 text-left text-gray-700 font-semibold rounded-l-lg">Subject</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-semibold">Score</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-semibold">Percentage</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-semibold">Date</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-semibold rounded-r-lg">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsTable">
+                                <tr>
+                                    <td colspan="5" class="py-8 text-center text-gray-500">
+                                        <div class="w-16 h-16 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-4"></div>
+                                        <p>Loading your quiz results...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="noResults" class="hidden text-center py-8">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-inbox text-gray-400 text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">No Quiz Results Yet</h3>
+                        <p class="text-gray-500 mb-4">Take your first quiz to see your results here!</p>
+                        <a href="/subject" class="inline-block px-5 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                            <i class="fas fa-play mr-2"></i> Start Your First Quiz
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar -->
+            <div class="lg:col-span-1 space-y-8">
+                <!-- Subject Distribution -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-pie-chart mr-3 text-green-500"></i>
+                        Subject Distribution
+                    </h2>
+                    <div class="h-48">
+                        <canvas id="subjectChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Recommendations -->
+                <div class="bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-lightbulb mr-3"></i>
+                        Recommendations
+                    </h2>
+                    <div id="recommendations">
+                        <p class="text-white/90 mb-4">Take a quiz to get personalized recommendations!</p>
+                        <div class="space-y-3">
+                            <div class="flex items-start">
+                                <i class="fas fa-check-circle text-green-300 mt-1 mr-2"></i>
+                                <span class="text-sm">Complete quizzes in different subjects</span>
+                            </div>
+                            <div class="flex items-start">
+                                <i class="fas fa-check-circle text-green-300 mt-1 mr-2"></i>
+                                <span class="text-sm">Try to improve your scores over time</span>
+                            </div>
+                            <div class="flex items-start">
+                                <i class="fas fa-check-circle text-green-300 mt-1 mr-2"></i>
+                                <span class="text-sm">Explore all available subjects</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-bolt mr-3 text-yellow-500"></i>
+                        Quick Actions
+                    </h2>
+                    <div class="space-y-3">
+                        <a href="/subject" class="block p-3 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition flex items-center">
+                            <i class="fas fa-play-circle mr-3 text-blue-600"></i>
+                            <span>Start New Quiz</span>
+                        </a>
+                        <a href="/profile" class="block p-3 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition flex items-center">
+                            <i class="fas fa-user-edit mr-3 text-green-600"></i>
+                            <span>Update Profile</span>
+                        </a>
+                        <button onclick="clearLocalData()" class="w-full text-left p-3 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition flex items-center">
+                            <i class="fas fa-trash-alt mr-3 text-red-600"></i>
+                            <span>Clear Local Data</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Achievement Badges -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-medal mr-3 text-yellow-500"></i>
+                        Your Badges
+                    </h2>
+                    <div class="flex flex-wrap gap-2" id="badgesContainer">
+                        <div class="badge badge-excellent">First Quiz</div>
+                        <div class="badge badge-good">Consistent</div>
+                        <!-- More badges will be added by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-gray-200 text-center text-gray-500 text-sm">
+            <p>© 2024 Quiz Portal. Track your learning progress and improve your skills.</p>
+            <p class="mt-1">Dashboard last updated: <span id="lastUpdated">Just now</span></p>
+        </footer>
+    </div>
+
+    <script>
+        // Global variables
+        let userResults = [];
+        let performanceChart = null;
+        let subjectChart = null;
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadDashboardData();
+            updateLastUpdated();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(async () => {
+                await loadDashboardData();
+            }, 30000);
+        });
+        
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                const response = await fetch('/api/results');
+                const data = await response.json();
+                
+                if (data.success) {
+                    userResults = data.results || [];
+                    updateDashboardStats(userResults);
+                    updateResultsTable(userResults);
+                    createCharts(userResults);
+                    updateRecommendations(userResults);
+                    updateBadges(userResults);
+                } else {
+                    showError('Failed to load results');
+                }
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                showError('Network error. Please try again.');
+            }
+        }
+        
+        // Update statistics
+        function updateDashboardStats(results) {
+            if (!results || results.length === 0) {
+                document.getElementById('totalQuizzes').textContent = '0';
+                document.getElementById('averageScore').textContent = '0%';
+                document.getElementById('bestSubject').textContent = '-';
+                document.getElementById('lastQuizScore').textContent = '-';
+                return;
+            }
+            
+            // Total quizzes
+            document.getElementById('totalQuizzes').textContent = results.length;
+            
+            // Average score
+            const totalPercentage = results.reduce((sum, result) => sum + (result.percentage || 0), 0);
+            const averagePercentage = totalPercentage / results.length;
+            document.getElementById('averageScore').textContent = `${averagePercentage.toFixed(1)}%`;
+            
+            // Best subject
+            const subjectScores = {};
+            results.forEach(result => {
+                const subject = result.subject || 'Unknown';
+                if (!subjectScores[subject]) {
+                    subjectScores[subject] = { total: 0, count: 0 };
+                }
+                subjectScores[subject].total += result.percentage || 0;
+                subjectScores[subject].count++;
+            });
+            
+            let bestSubject = '-';
+            let bestAverage = 0;
+            Object.entries(subjectScores).forEach(([subject, data]) => {
+                const average = data.total / data.count;
+                if (average > bestAverage) {
+                    bestAverage = average;
+                    bestSubject = subject;
+                }
+            });
+            document.getElementById('bestSubject').textContent = bestSubject;
+            
+            // Last quiz score
+            const lastResult = results[0];
+            if (lastResult) {
+                const score = `${lastResult.score || 0}/${lastResult.total || 0}`;
+                document.getElementById('lastQuizScore').textContent = score;
+            }
+        }
+        
+        // Update results table
+        function updateResultsTable(results) {
+            const tableBody = document.getElementById('resultsTable');
+            const noResults = document.getElementById('noResults');
+            
+            if (!results || results.length === 0) {
+                tableBody.innerHTML = '';
+                tableBody.parentElement.parentElement.classList.add('hidden');
+                noResults.classList.remove('hidden');
+                return;
+            }
+            
+            noResults.classList.add('hidden');
+            tableBody.parentElement.parentElement.classList.remove('hidden');
+            
+            let tableHtml = '';
+            results.forEach(result => {
+                const date = new Date(result.submitted_at || Date.now());
+                const formattedDate = date.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+                
+                const percentage = result.percentage || 0;
+                const score = `${result.score || 0}/${result.total || 0}`;
+                
+                // Determine badge class based on percentage
+                let badgeClass = '';
+                let badgeText = '';
+                if (percentage >= 80) {
+                    badgeClass = 'badge-excellent';
+                    badgeText = 'Excellent';
+                } else if (percentage >= 60) {
+                    badgeClass = 'badge-good';
+                    badgeText = 'Good';
+                } else if (percentage >= 40) {
+                    badgeClass = 'badge-average';
+                    badgeText = 'Average';
+                } else {
+                    badgeClass = 'badge-poor';
+                    badgeText = 'Needs Improvement';
+                }
+                
+                tableHtml += `
+                    <tr class="result-row border-b border-gray-100 transition duration-300">
+                        <td class="py-4 px-4">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3 
+                                    ${getSubjectColor(result.subject)}">
+                                    <i class="${getSubjectIcon(result.subject)} text-white"></i>
+                                </div>
+                                <span class="font-medium">${result.subject || 'Unknown'}</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 font-semibold">${score}</td>
+                        <td class="py-4 px-4">
+                            <div class="flex items-center">
+                                <span class="font-semibold ${getPercentageColor(percentage)}">${percentage.toFixed(1)}%</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-gray-600 text-sm">${formattedDate}</td>
+                        <td class="py-4 px-4">
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableBody.innerHTML = tableHtml;
+        }
+        
+        // Create charts
+        function createCharts(results) {
+            if (!results || results.length === 0) {
+                // Hide charts if no data
+                document.querySelector('#performanceChart').parentElement.innerHTML = '<p class="text-gray-500 text-center py-8">No data available for chart</p>';
+                document.querySelector('#subjectChart').parentElement.innerHTML = '<p class="text-gray-500 text-center py-8">No data available for chart</p>';
+                return;
+            }
+            
+            // Performance Chart
+            const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (performanceChart) {
+                performanceChart.destroy();
+            }
+            
+            // Get last 5 results for performance trend
+            const recentResults = results.slice(0, 5).reverse();
+            
+            performanceChart = new Chart(performanceCtx, {
+                type: 'line',
+                data: {
+                    labels: recentResults.map((r, i) => `Quiz ${i + 1}`),
+                    datasets: [{
+                        label: 'Score Percentage',
+                        data: recentResults.map(r => r.percentage || 0),
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#8b5cf6',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Score: ${context.raw.toFixed(1)}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Subject Distribution Chart
+            const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (subjectChart) {
+                subjectChart.destroy();
+            }
+            
+            // Count quizzes per subject
+            const subjectCounts = {};
+            results.forEach(result => {
+                const subject = result.subject || 'Unknown';
+                subjectCounts[subject] = (subjectCounts[subject] || 0) + 1;
+            });
+            
+            const subjects = Object.keys(subjectCounts);
+            const counts = Object.values(subjectCounts);
+            const backgroundColors = subjects.map(subject => getSubjectColorHex(subject));
+            
+            subjectChart = new Chart(subjectCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: subjects,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: backgroundColors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} quiz${value !== 1 ? 'zes' : ''} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update recommendations
+        function updateRecommendations(results) {
+            const recommendationsDiv = document.getElementById('recommendations');
+            
+            if (!results || results.length === 0) {
+                recommendationsDiv.innerHTML = `
+                    <p class="text-white/90 mb-4">Take your first quiz to get personalized recommendations!</p>
+                    <div class="space-y-3">
+                        <div class="flex items-start">
+                            <i class="fas fa-check-circle text-green-300 mt-1 mr-2"></i>
+                            <span class="text-sm">Start with the Python quiz to test basic programming knowledge</span>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-check-circle text-green-300 mt-1 mr-2"></i>
+                            <span class="text-sm">Try Mathematics for fundamental problem-solving skills</span>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-check-circle text-green-300 mt=1 mr-2"></i>
+                            <span class="text-sm">Complete quizzes regularly to track your improvement</span>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Find subject with lowest average score
+            const subjectAverages = {};
+            results.forEach(result => {
+                const subject = result.subject || 'Unknown';
+                if (!subjectAverages[subject]) {
+                    subjectAverages[subject] = { total: 0, count: 0 };
+                }
+                subjectAverages[subject].total += result.percentage || 0;
+                subjectAverages[subject].count++;
+            });
+            
+            let worstSubject = null;
+            let worstAverage = 100;
+            Object.entries(subjectAverages).forEach(([subject, data]) => {
+                const average = data.total / data.count;
+                if (average < worstAverage) {
+                    worstAverage = average;
+                    worstSubject = subject;
+                }
+            });
+            
+            // Generate recommendations based on data
+            let recommendationHtml = '';
+            
+            if (worstSubject && worstAverage < 60) {
+                recommendationHtml += `
+                    <p class="text-white/90 mb-3">Focus on improving your <strong>${worstSubject}</strong> skills.</p>
+                    <div class="space-y-3">
+                        <div class="flex items-start">
+                            <i class="fas fa-book text-yellow-300 mt-1 mr-2"></i>
+                            <span class="text-sm">Take more ${worstSubject} quizzes to improve your score</span>
+                        </div>
+                `;
+            } else {
+                recommendationHtml += `
+                    <p class="text-white/90 mb-3">Great job! Your scores are consistently good.</p>
+                    <div class="space-y-3">
+                        <div class="flex items-start">
+                            <i class="fas fa-trophy text-yellow-300 mt-1 mr-2"></i>
+                            <span class="text-sm">Try to achieve 90%+ in all subjects</span>
+                        </div>
+                `;
+            }
+            
+            recommendationHtml += `
+                        <div class="flex items-start">
+                            <i class="fas fa-clock text-blue-300 mt-1 mr-2"></i>
+                            <span class="text-sm">Take quizzes regularly to maintain skills</span>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-chart-line text-green-300 mt-1 mr-2"></i>
+                            <span class="text-sm">Review questions you answered incorrectly</span>
+                        </div>
+                    </div>
+            `;
+            
+            recommendationsDiv.innerHTML = recommendationHtml;
+        }
+        
+        // Update achievement badges
+        function updateBadges(results) {
+            const badgesContainer = document.getElementById('badgesContainer');
+            let badgesHtml = '';
+            
+            if (!results || results.length === 0) {
+                badgesHtml = '<div class="text-gray-500 text-sm">Complete quizzes to earn badges!</div>';
+                badgesContainer.innerHTML = badgesHtml;
+                return;
+            }
+            
+            // First quiz badge
+            badgesHtml += '<div class="badge badge-excellent">First Quiz</div>';
+            
+            // Consistent learner badge (5+ quizzes)
+            if (results.length >= 5) {
+                badgesHtml += '<div class="badge badge-good">Consistent Learner</div>';
+            }
+            
+            // Perfect score badge
+            const perfectQuiz = results.find(r => r.percentage === 100);
+            if (perfectQuiz) {
+                badgesHtml += '<div class="badge badge-excellent">Perfect Score</div>';
+            }
+            
+            // Subject expert badges
+            const subjectCounts = {};
+            results.forEach(result => {
+                const subject = result.subject || 'Unknown';
+                subjectCounts[subject] = (subjectCounts[subject] || 0) + 1;
+            });
+            
+            Object.entries(subjectCounts).forEach(([subject, count]) => {
+                if (count >= 3) {
+                    badgesHtml += `<div class="badge badge-average">${subject} Expert</div>`;
+                }
+            });
+            
+            // Improvement badge
+            if (results.length >= 3) {
+                const firstScore = results[results.length - 1].percentage || 0;
+                const lastScore = results[0].percentage || 0;
+                if (lastScore > firstScore + 10) {
+                    badgesHtml += '<div class="badge badge-good">Improving</div>';
+                }
+            }
+            
+            // Add more badges if empty
+            if (!badgesHtml) {
+                badgesHtml += '<div class="badge badge-poor">Getting Started</div>';
+            }
+            
+            badgesContainer.innerHTML = badgesHtml;
+        }
+        
+        // Helper functions
+        function getSubjectIcon(subject) {
+            const icons = {
+                'Python': 'fab fa-python',
+                'Java': 'fab fa-java',
+                'HTML': 'fab fa-html5',
+                'C Programming': 'fas fa-code',
+                'Mathematics': 'fas fa-calculator',
+                'DSA': 'fas fa-sitemap'
+            };
+            
+            for (const [key, icon] of Object.entries(icons)) {
+                if (subject && subject.includes(key)) {
+                    return icon;
+                }
+            }
+            return 'fas fa-question-circle';
+        }
+        
+        function getSubjectColor(subject) {
+            const colors = {
+                'Python': 'bg-gradient-to-r from-blue-500 to-cyan-500',
+                'Java': 'bg-gradient-to-r from-red-500 to-orange-500',
+                'HTML': 'bg-gradient-to-r from-orange-500 to-yellow-500',
+                'C Programming': 'bg-gradient-to-r from-blue-600 to-indigo-600',
+                'Mathematics': 'bg-gradient-to-r from-green-500 to-emerald-500',
+                'DSA': 'bg-gradient-to-r from-purple-500 to-pink-500'
+            };
+            
+            for (const [key, color] of Object.entries(colors)) {
+                if (subject && subject.includes(key)) {
+                    return color;
+                }
+            }
+            return 'bg-gradient-to-r from-gray-500 to-gray-700';
+        }
+        
+        function getSubjectColorHex(subject) {
+            const colors = {
+                'Python': '#3b82f6',
+                'Java': '#ef4444',
+                'HTML': '#f59e0b',
+                'C Programming': '#1d4ed8',
+                'Mathematics': '#10b981',
+                'DSA': '#8b5cf6'
+            };
+            
+            for (const [key, color] of Object.entries(colors)) {
+                if (subject && subject.includes(key)) {
+                    return color;
+                }
+            }
+            return '#6b7280';
+        }
+        
+        function getPercentageColor(percentage) {
+            if (percentage >= 80) return 'text-green-600';
+            if (percentage >= 60) return 'text-blue-600';
+            if (percentage >= 40) return 'text-yellow-600';
+            return 'text-red-600';
+        }
+        
+        // Utility functions
+        function refreshResults() {
+            const refreshBtn = document.querySelector('button[onclick="refreshResults()"]');
+            const originalText = refreshBtn.innerHTML;
+            refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Refreshing...';
+            refreshBtn.disabled = true;
+            
+            loadDashboardData().finally(() => {
+                refreshBtn.innerHTML = originalText;
+                refreshBtn.disabled = false;
+            });
+        }
+        
+        function clearLocalData() {
+            if (confirm('Clear all local dashboard data? This will reset charts and statistics.')) {
+                localStorage.removeItem('dashboardCache');
+                location.reload();
+            }
+        }
+        
+        function updateLastUpdated() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('lastUpdated').textContent = timeString;
+        }
+        
+        function showError(message) {
+            // Create error notification
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'fixed top-4 right-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg shadow-lg z-50';
+            errorDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            document.body.appendChild(errorDiv);
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
